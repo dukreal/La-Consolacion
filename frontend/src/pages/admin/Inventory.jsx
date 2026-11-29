@@ -8,6 +8,7 @@ import { useDialog } from '../../hooks/useDialog'
 import { refreshingClass, useRefreshing } from '../../hooks/useRefreshing'
 import { deleteProduct, getInventory } from '../../services/adminService'
 import { cancelButton, dangerButton } from '../../utils/dialogButtons'
+import { LOW_STOCK_LIMIT, isLowStock, stockBadge } from '../../utils/stock'
 
 const PREMADE_TYPES = ['ring', 'charm', 'earring', 'bracelet']
 const TYPE_FILTERS = [
@@ -29,6 +30,12 @@ const chipBtnClass = (active) =>
     active ? 'bg-[#eef1f8] border-[#22306a] text-[#22306a] active' : 'bg-white border-gray-300 text-gray-700 hover:border-[#22306a]/50'
   }`
 
+// The "Low stock" chip: amber, so it reads as a warning next to the navy type chips
+const lowChipClass = (active) =>
+  `flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 h-8 rounded-full border text-sm font-medium text-amber-800 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#2474b6]/40 ${
+    active ? 'bg-amber-50 border-amber-500 active' : 'bg-white border-amber-300 [@media(hover:hover)]:hover:border-amber-500'
+  }`
+
 const isCustom = (p) => !PREMADE_TYPES.includes(p.type.toLowerCase())
 const peso = (n) => '₱' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const ucfirst = (s) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -39,7 +46,10 @@ function ProductCard({ product, canDelete, onDelete }) {
   // Custom products have their own image folder and their own edit page
   const imageSrc = `/uploads/${product.type.toLowerCase() === 'custom' ? 'custom' : 'products'}/${product.image}`
   const editLink = custom ? `/admin/inventory/edit-custom/${product.id}` : `/admin/inventory/edit-premade/${product.id}`
-  const inStock = product.stock > 0
+  // Custom products are one-off orders, so they never show "Only N left"
+  const badge = custom && product.stock > 0
+    ? { text: `${product.stock} in stock`, className: 'bg-emerald-50 text-emerald-700' }
+    : stockBadge(product.stock)
 
   return (
     <div
@@ -55,13 +65,7 @@ function ProductCard({ product, canDelete, onDelete }) {
       </h3>
       <div className="mt-1 text-base sm:text-lg font-bold text-gray-900">{peso(product.price)}</div>
       <div className="mt-1.5">
-        <span
-          className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold ${
-            inStock ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
-          }`}
-        >
-          {inStock ? `${product.stock} in stock` : 'Out of stock'}
-        </span>
+        <span className={`inline-block px-2 py-0.5 rounded-md text-xs font-semibold ${badge.className}`}>{badge.text}</span>
       </div>
       <div className="mt-3 flex gap-2">
         <Link
@@ -150,6 +154,8 @@ export default function Inventory() {
   const [search, setSearch] = useState('')
   const [productType, setProductType] = useState('premade') // 'premade' or 'custom'
   const [type, setType] = useState('') // '' = All, or 'ring', 'charm', ...
+  // Only premade products running out (0 to 3 left); turned on by "View in Inventory" on the Overview (?stock=low)
+  const [lowOnly, setLowOnly] = useState(() => new URLSearchParams(location.search).get('stock') === 'low')
   const [toDelete, setToDelete] = useState(null)
   const [deleting, setDeleting] = useState(false)
   const [reloading, setReloading] = useState(false) // getting the list again after a delete
@@ -167,7 +173,7 @@ export default function Inventory() {
 
   // Clear the passed message so a page refresh does not show it again
   useEffect(() => {
-    if (location.state?.toast) navigate(location.pathname, { replace: true, state: null })
+    if (location.state?.toast) navigate(location.pathname + location.search, { replace: true, state: null })
   }, [location, navigate])
 
   const showToast = (color, text, duration) => setToast({ id: Date.now(), color, text, duration })
@@ -193,9 +199,19 @@ export default function Inventory() {
     setToDelete(null)
   }
 
+  // The address keeps ?stock=low while the chip is on, so a refresh keeps it
+  const toggleLowOnly = () => {
+    const next = !lowOnly
+    setLowOnly(next)
+    navigate(next ? `${location.pathname}?stock=low` : location.pathname, { replace: true, state: location.state })
+  }
+
   const chooseProductType = (value) => {
     setProductType(value)
-    if (value === 'custom') setType('') // type buttons are switched off for custom, back to "All"
+    if (value === 'custom') {
+      setType('') // type buttons are switched off for custom, back to "All"
+      if (lowOnly) toggleLowOnly()
+    }
   }
 
   const loading = !data && !error
@@ -206,13 +222,17 @@ export default function Inventory() {
   const visible = products.filter((p) => {
     if (productType === 'custom' ? !isCustom(p) : isCustom(p)) return false
     if (type && p.type.toLowerCase() !== type) return false
+    if (lowOnly && !(p.stock <= 0 || isLowStock(p.stock))) return false
     // The old page searched all the text on the card
     const cardText = [p.name, peso(p.price), p.type, p.stock > 0 ? 'In Stock' : 'Out of Stock', `Stock: ${p.stock}`].join(' ')
     return cardText.toLowerCase().includes(q)
   })
 
+  const lowCount = products.filter((p) => !isCustom(p) && (p.stock <= 0 || isLowStock(p.stock))).length
+
   let emptyMessage = 'No products found.'
-  if (productType === 'premade' && type && q === '') {
+  if (lowOnly && q === '') emptyMessage = type ? `No ${PLURAL[type]} are low on stock.` : 'No products are low on stock.'
+  else if (productType === 'premade' && type && q === '') {
     const hasType = products.some((p) => p.type.toLowerCase() === type)
     emptyMessage = hasType ? `No ${PLURAL[type]} found.` : `No ${PLURAL[type]} to display.`
   }
@@ -287,6 +307,17 @@ export default function Inventory() {
               {f.label}
             </button>
           ))}
+          <button
+            id="lowStockFilter"
+            type="button"
+            aria-pressed={lowOnly}
+            disabled={productType === 'custom'}
+            onClick={toggleLowOnly}
+            className={`${lowChipClass(lowOnly)} ${productType === 'custom' ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            Low stock
+            {data && <span className="px-1.5 rounded-full bg-amber-100 text-xs font-semibold">{lowCount}</span>}
+          </button>
         </div>
       </div>
 
@@ -326,7 +357,9 @@ export default function Inventory() {
                 <Package className="w-10 h-10 sm:w-12 sm:h-12 text-gray-400" />
               </div>
               <h3 id="noProductsHeadline" className="text-xl sm:text-2xl font-semibold text-gray-600 mb-2">{emptyMessage}</h3>
-              <p className="text-gray-500 text-base">Products will appear here when you add them.</p>
+              <p className="text-gray-500 text-base">
+                {lowOnly && q === '' ? `Products with ${LOW_STOCK_LIMIT} or fewer left will show here.` : 'Products will appear here when you add them.'}
+              </p>
             </div>
           )}
         </div>
