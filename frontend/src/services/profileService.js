@@ -46,3 +46,13 @@ export function saveAddress(address, { clear = false } = {}) {
   else Object.entries(address).forEach(([key, value]) => form.append(key, value))
   return api('/users/save-address.php', { method: 'POST', form })
 }
+
+// Changes the password of the logged-in user (My Account > Password).
+// Returns PHP's answer: { success, message } or { success: false, errors: [...] } or { success: false, error }
+// (error: too many wrong passwords, wait a few minutes).
+export function changePassword({ currentPassword, newPassword, confirmPassword }) {
+  return api('/users/change-password.php', {
+    method: 'POST',
+    body: { current_password: currentPassword, new_password: newPassword, confirm_password: confirmPassword },
+  })
+}
