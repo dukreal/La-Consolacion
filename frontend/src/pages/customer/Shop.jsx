@@ -6,6 +6,7 @@ import CategoryFilter from '../../components/shop/CategoryFilter'
 import ProductCard from '../../components/shop/ProductCard'
 import ProductModal from '../../components/shop/ProductModal'
 import ProfileIncompleteModal from '../../components/shop/ProfileIncompleteModal'
+import ShopSearch from '../../components/shop/ShopSearch'
 import SiteDialog from '../../components/common/SiteDialog'
 import SortSelect from '../../components/shop/SortSelect'
 import { useCheckout } from '../../hooks/useCheckout'
@@ -14,6 +15,15 @@ import { getProducts } from '../../services/productService'
 
 // Names used in the "No ... Found" message
 const CATEGORY_NAMES = { ring: 'Rings', bracelet: 'Bracelets', earring: 'Earrings', charm: 'Charms' }
+
+// Does a product match what was typed in the search bar? Every word must appear somewhere in its name, type,
+// material or description ("gold ring" finds a ring made of gold). Capitals do not matter.
+function matchesSearch(product, query) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const text = [product.name, product.type, product.material, product.description].join(' ').toLowerCase()
+  return words.every((word) => text.includes(word))
+}
 
 // 'featured' and 'newest' keep the order PHP sent (newest first).
 function sortProducts(list, sort) {
@@ -39,6 +49,9 @@ export default function Shop() {
   const [lockHeight, setLockHeight] = useState(0) // keeps the grid's height while cards swap, so the page does not jump
   const [selected, setSelected] = useState(null) // the product shown in the modal
   const [cartOpen, setCartOpen] = useState(false)
+  // What is typed in the search bar. It is kept in the address (/shop?q=pearl), so refreshing, going back or
+  // sharing the link keeps the search.
+  const [search, setSearch] = useState(() => new URLSearchParams(window.location.search).get('q') ?? '')
   const navigate = useNavigate()
   const filterTimer = useRef(null)
   const releaseTimer = useRef(null)
@@ -79,7 +92,7 @@ export default function Shop() {
   useOpenFromUrl('openCart', openCart)
 
   // Old "Order History" links (?openOrderHistory=true) go to My Account, where the order history is now
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   const oldOrdersLink = searchParams.get('openOrderHistory') === 'true'
   useEffect(() => {
     if (oldOrdersLink) navigate('/profile?tab=orders', { replace: true })
@@ -107,25 +120,41 @@ export default function Shop() {
     }, 200)
   }
 
+  const handleSearch = (value) => {
+    setSearch(value)
+    setSearchParams(
+      (params) => {
+        const next = new URLSearchParams(params)
+        if (value.trim()) next.set('q', value)
+        else next.delete('q')
+        return next
+      },
+      { replace: true },
+    )
+  }
+  const clearSearch = () => handleSearch('')
+
   const handleSort = (value) => {
     setSort(value)
     setCardAnimation({ name: 'card-enter', delay: 30 })
     setRun((n) => n + 1)
   }
 
+  const query = search.trim()
   const matching = products.filter(
-    (product) => shownFilter === 'all' || product.type.toLowerCase() === shownFilter,
+    (product) => (shownFilter === 'all' || product.type.toLowerCase() === shownFilter) && matchesSearch(product, query),
   )
   const visible = sortProducts(matching, sort)
-  const noResults = !loading && !leaving && shownFilter !== 'all' && visible.length === 0
+  const noResults = !loading && !leaving && (shownFilter !== 'all' || query !== '') && visible.length === 0
+  const noun = visible.length === 1 ? 'product' : 'products'
 
   return (
     <>
       {/* Header Section */}
-      <div className="relative z-10 pt-8 pb-4 sm:pt-16 sm:pb-12 w-full">
+      <div className="relative z-10 pt-8 pb-5 sm:pt-16 sm:pb-9 w-full">
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
           {/* Title and Description */}
-          <div className="text-center mb-6 sm:mb-16">
+          <div className="text-center">
             <h1 className="playfair text-3xl sm:text-5xl md:text-6xl font-bold mb-2 sm:mb-6 leading-tight" style={{ color: '#22306a' }}>
               Luxury Jewelry
             </h1>
@@ -135,18 +164,43 @@ export default function Shop() {
             </p>
           </div>
 
-          {/* Filter/Sort Bar */}
-          {/* Phones: category row on top, sort under it. Wider: side by side like before */}
-          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:justify-between sm:items-center mb-2 sm:mb-12 gap-3 sm:gap-4">
-            <CategoryFilter active={activeFilter} onChange={handleFilter} />
-            <SortSelect value={sort} onChange={handleSort} />
-          </div>
+          {/* Search, then the categories, centered under the title */}
+          <ShopSearch value={search} onChange={handleSearch} />
+          <CategoryFilter active={activeFilter} onChange={handleFilter} />
         </div>
       </div>
 
       {/* Products Grid */}
       <div className="max-w-7xl mx-auto px-6 pb-20">
         {loadError && <p className="inter text-center text-red-600 pb-10">{loadError}</p>}
+
+        {/* How many products are shown (and for which search), with Sort by on the right */}
+        {!loading && !loadError && (
+          <div id="shopToolbar" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-5 sm:mb-6 pb-3 border-b border-slate-200/70">
+            <p className="inter text-sm text-gray-600 min-w-0" aria-live="polite">
+              {query ? (
+                <>
+                  Showing <b>{visible.length}</b> {noun} for “{query}”{' '}
+                  <span className="whitespace-nowrap">
+                    ·{' '}
+                    <button
+                      type="button"
+                      onClick={clearSearch}
+                      className="font-semibold text-[#2474b6] [@media(hover:hover)]:hover:text-[#1a2550]"
+                    >
+                      Clear search
+                    </button>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <b>{visible.length}</b> {noun}
+                </>
+              )}
+            </p>
+            <SortSelect value={sort} onChange={handleSort} />
+          </div>
+        )}
 
         {!noResults && (
           <div
@@ -177,9 +231,25 @@ export default function Shop() {
               <div className="w-16 h-16 mx-auto mb-6 bg-gradient-to-br from-white to-gray-50 rounded-full flex items-center justify-center luxury-shadow border border-white/50">
                 <i className="bx bx-search-alt text-2xl text-blue-600"></i>
               </div>
-              <h3 className="playfair text-2xl font-semibold text-gray-700 mb-4">
-                No <span id="filterCategoryName">{CATEGORY_NAMES[shownFilter] || 'Items'}</span> Found
-              </h3>
+              {query ? (
+                <>
+                  <h3 className="playfair text-2xl font-semibold text-gray-700 mb-2">No products match “{query}”</h3>
+                  <p className="inter text-gray-500 mb-5">
+                    {shownFilter === 'all' ? 'Try another word, like ring, gold or pearl.' : 'Try another word, or look in All Items.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    className="inter px-5 py-2.5 rounded-xl border border-[#22306a] text-[#22306a] font-semibold [@media(hover:hover)]:hover:bg-[#22306a]/5"
+                  >
+                    Clear search
+                  </button>
+                </>
+              ) : (
+                <h3 className="playfair text-2xl font-semibold text-gray-700 mb-4">
+                  No <span id="filterCategoryName">{CATEGORY_NAMES[shownFilter] || 'Items'}</span> Found
+                </h3>
+              )}
             </div>
           </div>
         )}
