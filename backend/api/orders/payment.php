@@ -10,6 +10,7 @@ require_once __DIR__ . '/../../config/db.php';
 require_once __DIR__ . '/../../helpers/json.php';
 require_once __DIR__ . '/../../helpers/delivery.php';
 require_once __DIR__ . '/../../helpers/payments.php'; // ONLINE_PAYMENT_SERVICE
+require_once __DIR__ . '/../../helpers/order-received-emails.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     json_response(['success' => false, 'error' => 'Method not allowed.'], 405);
@@ -198,6 +199,14 @@ try {
     $pdo->rollBack();
     @unlink($target_path);
     json_response(['success' => false, 'error' => $e->getMessage()], 409);
+}
+
+// "We Received Your Order" to the customer and "New Order" to the shop. The order is already saved: an email
+// problem is only written to the Logs page.
+try {
+    send_order_received_emails($pdo, (int) $order_id, $_SESSION['username'] ?? 'customer');
+} catch (Throwable $e) {
+    error_log('payment.php email error: ' . $e->getMessage());
 }
 
 json_response([
