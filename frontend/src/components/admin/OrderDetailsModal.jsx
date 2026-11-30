@@ -1,5 +1,6 @@
 import { Check, Copy, Gem, Mail, Package, Phone, Printer, Store, User } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 import { useDialog } from '../../hooks/useDialog'
 import { getOrderDetails, updateOrderStatus } from '../../services/adminService'
 import { addressLines } from '../../utils/address'
@@ -68,6 +69,7 @@ function ProductImage({ product }) {
 // Delivery orders also show the Shipping panel (ShippingPanel.jsx): the shipping fee goes with Waiting for Buyer,
 // the courier and tracking number with Completed (On its way).
 export default function OrderDetailsModal({ orderId, onClose, onStatusChange }) {
+  useBodyScrollLock() // the Orders list behind stays still while this is open
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState('pending') // the "Change Status" dropdown

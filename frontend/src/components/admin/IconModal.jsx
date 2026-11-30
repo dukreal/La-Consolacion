@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle, Info, Trash2, XCircle } from 'lucide-react'
 import { useRef } from 'react'
 import { useDialog } from '../../hooks/useDialog'
 import { navyButton } from '../../utils/dialogButtons'
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 
 // The small centered pop-up with a round icon on top, used by the Orders page and the Order Details pop-up for
 // messages ("Order Deleted") and questions ("Delete Order?").
@@ -17,6 +18,7 @@ const TYPES = {
 }
 
 export default function IconModal({ id, type = 'info', title, message, onClose, children }) {
+  useBodyScrollLock() // the page behind stays still while this is open
   const { icon: Icon, color } = TYPES[type] || TYPES.info
   const box = useRef(null)
   useDialog(box, onClose)

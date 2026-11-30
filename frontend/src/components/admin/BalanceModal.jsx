@@ -5,6 +5,7 @@ import { fieldClass, labelClass } from '../../utils/adminForm'
 import { cancelButton, confirmButton } from '../../utils/dialogButtons'
 import { methodLabel } from '../../utils/storePayments'
 import PaymentMethodPicker from './PaymentMethodPicker'
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 
 const peso = (n) => '₱' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -13,6 +14,7 @@ const peso = (n) => '₱' + Number(n).toLocaleString('en-US', { minimumFractionD
 // The admin picks how it was paid (and the InstaPay reference); onConfirm({ method, reference }) saves it together
 // with the Completed status. Cancel / Escape / a click outside close it without changing anything.
 export default function BalanceModal({ orderId, total, paid, balance, busy, onConfirm, onCancel }) {
+  useBodyScrollLock() // the page behind stays still while this is open
   const [method, setMethod] = useState('CASH')
   const [reference, setReference] = useState('')
 
