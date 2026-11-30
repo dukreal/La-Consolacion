@@ -5,6 +5,10 @@ import { useEffect } from 'react'
 //
 // Hiding the page's scrollbar makes the page about 15px wider, so everything behind the modal
 // jumped sideways. The lost scrollbar width is added back as padding, so nothing moves.
+//
+// The admin pages do not scroll the page itself but their content area (<main data-scroll-lock> in AdminLayout),
+// so that is frozen too; otherwise a scroll outside the pop-up moved the list behind it. That area keeps its
+// scrollbar's space (scrollbar-gutter: stable), so nothing moves sideways there either.
 export function useBodyScrollLock(active = true) {
   useEffect(() => {
     if (!active) return
@@ -18,9 +22,16 @@ export function useBodyScrollLock(active = true) {
       }
       body.style.overflow = 'hidden'
     }
+    const areas = [...document.querySelectorAll('[data-scroll-lock]')].map((el) => ({ el, overflow: el.style.overflow }))
+    areas.forEach(({ el }) => {
+      el.style.overflow = 'hidden'
+    })
     return () => {
       body.style.overflow = previous.overflow
       body.style.paddingRight = previous.paddingRight
+      areas.forEach(({ el, overflow }) => {
+        el.style.overflow = overflow
+      })
     }
   }, [active])
 }

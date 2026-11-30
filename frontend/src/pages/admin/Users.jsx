@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth'
 import { useDialog } from '../../hooks/useDialog'
 import { refreshingClass, useRefreshing } from '../../hooks/useRefreshing'
 import { deleteUser, getUsers, updateUser } from '../../services/adminService'
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 
 const ROLE_LABEL = { user: 'Customer', 'admin-1': 'Admin', 'admin-2': 'SuperAdmin' }
 // Site palette: SuperAdmin solid navy, Admin light blue, Customer light grey
@@ -142,6 +143,7 @@ function UsersTableHead() {
 
 // "Edit User" popup. The role dropdown is only shown to SuperAdmins (same as the old page).
 function EditUserModal({ user, canChangeRole, onClose, onSaved }) {
+  useBodyScrollLock() // the page behind stays still while this is open
   const [form, setForm] = useState({
     firstName: user.firstName,
     lastName: user.lastName,
@@ -235,6 +237,7 @@ function EditUserModal({ user, canChangeRole, onClose, onSaved }) {
 
 // "Delete User" confirmation
 function DeleteUserModal({ user, onClose, onDeleted }) {
+  useBodyScrollLock() // the page behind stays still while this is open
   const [error, setError] = useState('')
   const [deleting, setDeleting] = useState(false)
 

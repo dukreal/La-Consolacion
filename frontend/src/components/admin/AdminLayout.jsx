@@ -134,7 +134,7 @@ export default function AdminLayout() {
             Every page ends with the same space as its sides: 16px on phones, 24px on tablets, 32px on desktop.
             scrollbar-gutter: stable keeps the scrollbar's space even when a page is too short to scroll, so the
             content does not get wider or narrower (and jump) when the scrollbar comes and goes. */}
-        <main className="flex-1 min-w-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 pt-6 pb-[calc(3.125rem+12px+1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-[calc(3.125rem+12px+1.5rem+env(safe-area-inset-bottom))] lg:p-8">
+        <main data-scroll-lock className="flex-1 min-w-0 overflow-y-auto overscroll-contain [scrollbar-gutter:stable] px-4 pt-6 pb-[calc(3.125rem+12px+1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-[calc(3.125rem+12px+1.5rem+env(safe-area-inset-bottom))] lg:p-8">
           <AdminBusyContext.Provider value={markBusy}>
             {/* The admin pages are a separate download (see App.jsx); the first time, placeholders show until it is in */}
             <Suspense fallback={<PageSkeleton />}>
