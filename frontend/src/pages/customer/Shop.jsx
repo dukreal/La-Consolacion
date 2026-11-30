@@ -182,7 +182,8 @@ export default function Shop() {
                 <>
                   Showing <b>{visible.length}</b> {noun} for “{query}”{' '}
                   <span className="whitespace-nowrap">
-                    ·{' '}
+                    {/* The dot only from 640px: on phones "Clear search" often starts a new line, and a dot there looks stray */}
+                    <span className="hidden sm:inline" aria-hidden="true">· </span>
                     <button
                       type="button"
                       onClick={clearSearch}

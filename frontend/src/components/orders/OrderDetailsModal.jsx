@@ -409,7 +409,8 @@ export default function OrderDetailsModal({ orderId, onClose, onCancel }) {
                 </Link>
               </p>
             )}
-            <div className="flex flex-wrap sm:flex-nowrap gap-2.5 sm:ml-auto w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+            {/* Phones: buttons share a row when each fits on one line (9rem); with large text they stack, full width */}
+            <div className="flex flex-wrap sm:flex-nowrap gap-2.5 sm:ml-auto w-full sm:w-auto [&>*]:flex-[1_1_9rem] sm:[&>*]:flex-none">
               {data?.can_cancel && (
                 <button
                   type="button"
@@ -417,7 +418,7 @@ export default function OrderDetailsModal({ orderId, onClose, onCancel }) {
                     requestClose()
                     onCancel(data.order.id)
                   }}
-                  className="min-h-11 px-4 sm:px-5 rounded-xl border border-red-200 bg-white text-red-600 font-semibold transition-colors [@media(hover:hover)]:hover:bg-red-50"
+                  className="min-h-11 px-4 sm:px-5 rounded-xl border border-red-200 bg-white text-red-600 font-semibold whitespace-nowrap transition-colors [@media(hover:hover)]:hover:bg-red-50"
                 >
                   Cancel order
                 </button>
