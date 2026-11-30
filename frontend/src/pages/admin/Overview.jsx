@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import ActivityDialog, { ActivityAvatar, RoleBadge } from '../../components/admin/ActivityDialog'
 import Skeleton, { LoadingArea } from '../../components/admin/Skeleton'
 import SalesSummary from '../../components/admin/SalesSummary'
+import LowStockCard from '../../components/admin/LowStockCard'
 import StatCard from '../../components/admin/StatCard'
 import { useAuth } from '../../hooks/useAuth'
 import { formatActivityTime } from '../../utils/activityTime'
@@ -141,6 +142,8 @@ export default function Overview() {
           noteIcon={Store}
         />
       </div>
+
+      <LowStockCard items={data?.lowStock} />
 
       <SalesSummary sales={data?.sales} loading={loading} />
 
