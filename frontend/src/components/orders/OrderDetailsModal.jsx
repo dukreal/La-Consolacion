@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAnimatedModal } from '../../hooks/useAnimatedModal'
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
@@ -9,6 +9,7 @@ import { courierSite } from '../../utils/courier'
 import { orderRef, orderTitle } from '../../utils/orderRef'
 import { orderStatus } from '../../utils/orderStatus'
 import { methodLabel } from '../../utils/storePayments'
+import PrintReceipt from './PrintReceipt'
 
 // 1500 -> "₱1,500.00"
 const money = (amount) => `₱${parseFloat(amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
@@ -102,6 +103,8 @@ export default function OrderDetailsModal({ orderId, onClose, onCancel }) {
   useBodyScrollLock()
   const [state, setState] = useState({ status: 'loading' }) // loading | ready | error
   const [copied, setCopied] = useState(false) // "Copied" on the Copy number button for a moment
+  const [printing, setPrinting] = useState(false) // the Order Receipt is on the page while the print window is open
+  const stopPrinting = useCallback(() => setPrinting(false), [])
 
   useEffect(() => {
     let cancelled = false
@@ -406,7 +409,7 @@ export default function OrderDetailsModal({ orderId, onClose, onCancel }) {
                 </Link>
               </p>
             )}
-            <div className="flex gap-2.5 sm:ml-auto w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+            <div className="flex flex-wrap sm:flex-nowrap gap-2.5 sm:ml-auto w-full sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
               {data?.can_cancel && (
                 <button
                   type="button"
@@ -417,6 +420,19 @@ export default function OrderDetailsModal({ orderId, onClose, onCancel }) {
                   className="min-h-11 px-4 sm:px-5 rounded-xl border border-red-200 bg-white text-red-600 font-semibold transition-colors [@media(hover:hover)]:hover:bg-red-50"
                 >
                   Cancel order
+                </button>
+              )}
+              {data && !cancelledOrder && (
+                <button
+                  id="printReceiptBtn"
+                  type="button"
+                  onClick={() => setPrinting(true)}
+                  disabled={printing}
+                  // Phones, with Cancel order too: three buttons do not fit in one row, so this one gets its own row on top
+                  className={`${data.can_cancel ? '!basis-full order-first sm:!basis-auto sm:order-none' : ''} min-h-11 px-4 sm:px-5 rounded-xl border border-[#d1d5db] bg-white text-[#22306a] font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap transition-colors [@media(hover:hover)]:hover:bg-[#f5f6fa]`}
+                >
+                  <i className="bx bx-printer text-lg" aria-hidden="true"></i>
+                  Print receipt
                 </button>
               )}
               <button
@@ -434,6 +450,7 @@ export default function OrderDetailsModal({ orderId, onClose, onCancel }) {
           </div>
         </div>
       </div>
+      {printing && data && <PrintReceipt data={data} onDone={stopPrinting} />}
     </div>
   )
 }
