@@ -1,4 +1,4 @@
-import { Edit3, Package, Plus, Search, Trash2 } from 'lucide-react'
+import { Edit3, Package, Plus, Search, Trash2, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Skeleton, { LoadingArea } from '../../components/admin/Skeleton'
@@ -219,13 +219,15 @@ export default function Inventory() {
   // Known from the sign-in straight away, so the Add buttons do not pop in after loading
   const isSuperAdmin = (data?.adminLevel ?? Number(me?.adminLevel)) === 2
   const q = search.trim().toLowerCase()
+  const words = q.split(/\s+/).filter(Boolean)
   const visible = products.filter((p) => {
     if (productType === 'custom' ? !isCustom(p) : isCustom(p)) return false
     if (type && p.type.toLowerCase() !== type) return false
     if (lowOnly && !(p.stock <= 0 || isLowStock(p.stock))) return false
-    // The old page searched all the text on the card
-    const cardText = [p.name, peso(p.price), p.type, p.stock > 0 ? 'In Stock' : 'Out of Stock', `Stock: ${p.stock}`].join(' ')
-    return cardText.toLowerCase().includes(q)
+    // The old page searched all the text on the card. Every word typed has to be there, in any order,
+    // so "ring gold" finds "Sample Gold Ring".
+    const cardText = [p.name, peso(p.price), p.type, p.stock > 0 ? 'In Stock' : 'Out of Stock', `Stock: ${p.stock}`].join(' ').toLowerCase()
+    return words.every((word) => cardText.includes(word))
   })
 
   const lowCount = products.filter((p) => !isCustom(p) && (p.stock <= 0 || isLowStock(p.stock))).length
@@ -278,8 +280,22 @@ export default function Inventory() {
             placeholder="Search products..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-10 pl-9 pr-3 rounded-[10px] border border-[#d8dce8] bg-white text-base outline-none focus:border-[#2474b6] focus:ring-4 focus:ring-[#2474b6]/15"
+            className="w-full h-10 pl-9 pr-9 rounded-[10px] border border-[#d8dce8] bg-white text-base outline-none focus:border-[#2474b6] focus:ring-4 focus:ring-[#2474b6]/15"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('')
+                document.getElementById('inventorySearch')?.focus()
+              }}
+              aria-label="Clear search"
+              title="Clear search"
+              className="absolute right-1 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-gray-400 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-[#2474b6]/40 [@media(hover:hover)]:hover:text-[#22306a] [@media(hover:hover)]:hover:bg-[#f5f6fa]"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          )}
         </div>
         <div id="productTypeFilterBtns" className="flex flex-shrink-0 p-0.5 rounded-lg bg-[#e4e9f2]">
           {['premade', 'custom'].map((value) => (

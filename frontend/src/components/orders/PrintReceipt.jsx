@@ -42,7 +42,7 @@ function PaymentRow({ title, payment, amount }) {
 }
 
 // The Order Receipt the customer prints (or saves as a PDF) from Order details. `data` is the same order the pop-up
-// shows (get-user-order-details.php). Mounted only while printing: it opens the print window, and onDone runs
+// shows (get-user-order-details.php); the admin's Order details passes its order through receiptFromAdminOrder(). Mounted only while printing: it opens the print window, and onDone runs
 // when the window closes.
 export default function PrintReceipt({ data, onDone }) {
   useEffect(() => {
@@ -107,15 +107,13 @@ export default function PrintReceipt({ data, onDone }) {
         <div>
           <p className={label}>Customer</p>
           <p className="font-semibold text-gray-900 [overflow-wrap:anywhere]">{customer.name}</p>
-          <p className="text-[13px] leading-relaxed text-gray-500 [overflow-wrap:anywhere]">
-            {customer.email}
-            {customer.mobile && (
-              <>
-                <br />
-                {customer.mobile}
-              </>
-            )}
-          </p>
+          {(customer.email || customer.mobile) && (
+            <p className="text-[13px] leading-relaxed text-gray-500 [overflow-wrap:anywhere]">
+              {customer.email}
+              {customer.email && customer.mobile && <br />}
+              {customer.mobile}
+            </p>
+          )}
         </div>
         <div>
           <p className={label}>{delivery ? 'Delivery by courier' : 'Store pickup'}</p>
