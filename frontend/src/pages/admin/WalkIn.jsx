@@ -5,6 +5,7 @@ import PaymentMethodPicker from '../../components/admin/PaymentMethodPicker'
 import { FormSection } from '../../components/admin/ProductFormLayout'
 import { getWalkInProducts, recordWalkInSale } from '../../services/adminService'
 import { fieldClass, labelClass } from '../../utils/adminForm'
+import { isLowStock } from '../../utils/stock'
 import { methodLabel } from '../../utils/storePayments'
 
 // ₱5,000 for whole amounts, ₱5,499.50 when there are centavos (the same way everywhere on the page)
@@ -131,7 +132,8 @@ export default function WalkIn() {
                 {product && (
                   <>
                     {peso(product.price)} each ·{' '}
-                    <span className={product.stock <= 2 ? 'text-amber-600 font-medium' : 'text-emerald-600 font-medium'}>
+                    {/* Amber at the same low-stock limit as the Overview card and the Inventory badges */}
+                    <span className={isLowStock(product.stock) ? 'text-amber-600 font-medium' : 'text-emerald-600 font-medium'}>
                       {product.stock} in stock
                     </span>
                   </>
