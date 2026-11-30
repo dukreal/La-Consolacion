@@ -9,6 +9,7 @@ import { refreshingClass, useRefreshing } from '../../hooks/useRefreshing'
 import { deleteProduct, getInventory } from '../../services/adminService'
 import { cancelButton, dangerButton } from '../../utils/dialogButtons'
 import { LOW_STOCK_LIMIT, isLowStock, stockBadge } from '../../utils/stock'
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 
 const PREMADE_TYPES = ['ring', 'charm', 'earring', 'bracelet']
 const TYPE_FILTERS = [
@@ -111,6 +112,7 @@ function ProductCardSkeleton({ canDelete }) {
 }
 
 function DeleteModal({ product, deleting, onCancel, onConfirm }) {
+  useBodyScrollLock() // the page behind stays still while this is open
   const box = useRef(null)
   useDialog(box, () => !deleting && onCancel()) // Escape = Cancel; focus starts on Cancel
   return (

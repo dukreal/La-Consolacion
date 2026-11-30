@@ -2,6 +2,7 @@ import { AlertCircle, AlertTriangle, Banknote, CreditCard, X, ZoomIn } from 'luc
 import { useEffect, useRef, useState } from 'react'
 import { useDialog } from '../../hooks/useDialog'
 import { getPaymentDetails } from '../../services/adminService'
+import { useBodyScrollLock } from '../../hooks/useBodyScrollLock'
 
 // The balance box when money is still owed, for orders that are already closed (title, small text)
 const BALANCE_TEXT = {
@@ -105,6 +106,7 @@ function ExpandedImage({ src, onClose }) {
 }
 
 export default function PaymentModal({ paymentId, onClose }) {
+  useBodyScrollLock() // the page behind stays still while this is open
   const box = useRef(null)
   useDialog(box, onClose) // Escape closes it, keyboard focus stays inside
   const [payment, setPayment] = useState(null)
