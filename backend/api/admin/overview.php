@@ -9,9 +9,14 @@
 //   best:      the 5 items sold most in orders placed during the period (not cancelled or deleted, paid)
 //   toCollect: what active orders (Pending, Processing, Waiting for Buyer) still owe, shipping fees included, and how many
 //              orders that is; the same for every period
+// lowStock: premade products (ring, charm, earring, bracelet) with LOW_STOCK_LIMIT or fewer left, out of stock
+//           ones included, fewest first. Custom products are one-off orders, so they are left out.
 require_once __DIR__ . '/../../helpers/admin.php';
 
 $admin = require_admin();
+
+// Keep the same as LOW_STOCK_LIMIT in frontend/src/utils/stock.js
+const LOW_STOCK_LIMIT = 3;
 
 $count = function (string $where) use ($pdo): int {
     return (int) $pdo->query("SELECT COUNT(*) FROM orders WHERE deleted = 0 $where")->fetchColumn();
@@ -82,6 +87,14 @@ try {
          ORDER BY logs.created_at DESC, logs.id DESC
          LIMIT 3'
     )->fetchAll(PDO::FETCH_ASSOC);
+
+    $low = $pdo->prepare(
+        "SELECT id, name, type, stock FROM products
+         WHERE deleted = 0 AND LOWER(type) IN ('ring', 'charm', 'earring', 'bracelet') AND stock <= ?
+         ORDER BY stock ASC, name ASC"
+    );
+    $low->execute([LOW_STOCK_LIMIT]);
+    $lowStock = $low->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
     error_log('overview.php database error: ' . $e->getMessage());
     json_response(['success' => false, 'error' => 'Database error. Please try again.'], 500);
@@ -92,6 +105,12 @@ json_response([
     'username' => $admin['username'],
     'stats'    => $stats,
     'sales'    => $sales,
+    'lowStock' => array_map(fn ($p) => [
+        'id'    => (int) $p['id'],
+        'name'  => $p['name'],
+        'type'  => $p['type'],
+        'stock' => max(0, (int) $p['stock']),
+    ], $lowStock),
     'recentActivity' => array_map(function ($log) {
         return [
             'id'           => (int) $log['id'],

@@ -2,18 +2,20 @@ import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import SavedAddressCard from '../../components/delivery/SavedAddressCard'
 import OrderHistoryList from '../../components/orders/OrderHistoryList'
+import ChangePasswordForm from '../../components/profile/ChangePasswordForm'
 import { useAuth } from '../../hooks/useAuth'
 import { getProfile, updateProfile } from '../../services/profileService'
 import '../../styles/profile.css'
 
 const EMPTY = { firstName: '', lastName: '', username: '', email: '', mobileNumber: '' }
 
-// The sections of the page. ?tab=info, ?tab=address and ?tab=orders open one directly (the header's "Order History"
+// The sections of the page. ?tab=info, ?tab=address, ?tab=orders and ?tab=password open one directly (the header's "Order History"
 // link uses ?tab=orders). Without ?tab, desktop shows Personal info and phones show the menu.
 const SECTIONS = [
   { id: 'info', label: 'Personal info', icon: 'bx-user', hint: 'Your name, contact details and photo' },
   { id: 'address', label: 'Delivery address', icon: 'bx-package', hint: 'Used when you choose delivery by courier at checkout' },
   { id: 'orders', label: 'Order history', icon: 'bx-receipt', hint: 'Your orders and where they are' },
+  { id: 'password', label: 'Password', icon: 'bx-lock-alt', hint: 'Change the password you log in with' },
 ]
 
 // Photo shown in the circle: the saved photo, or an avatar made from the first two letters
@@ -39,7 +41,7 @@ function Field({ icon, label, htmlFor, className = '', children }) {
 
 const inputClass = 'input-field w-full px-4 py-2.5 lg:py-2 rounded-xl text-base shadow-sm'
 
-// My Account (was profile.php): Personal info, Delivery address and Order history, one at a time.
+// My Account (was profile.php): Personal info, Delivery address, Order history and Password, one at a time.
 // The page is exactly one screen tall on every device and never scrolls itself: only the section's content scrolls
 // (a long order history, or a form on a small phone).
 // Desktop (lg): a sidebar with the photo, name and menu on the left, the chosen section on the right.
@@ -159,6 +161,7 @@ export default function Profile() {
     info: 'Name, mobile number, email and photo',
     address: saved?.address?.street ? `${saved.address.street}, ${saved.address.city}` : 'No address saved yet',
     orders: 'Your orders and where they are',
+    password: 'Change the password you log in with',
   }
 
   // "Change photo": a button-looking label around a hidden file input
@@ -412,6 +415,8 @@ export default function Profile() {
                 </form>
               ) : section === 'orders' ? (
                 <OrderHistoryList />
+              ) : section === 'password' ? (
+                <ChangePasswordForm />
               ) : (
                 <SavedAddressCard
                   initial={saved.address}

@@ -1,0 +1,32 @@
+/* The printable Order Receipt (components/orders/PrintReceipt.jsx).
+   It is only on the page while the customer prints it: <body> then has the printing-receipt class, and the print
+   shows the receipt alone, without the site or the Order details pop-up behind it. */
+.print-receipt {
+  display: none;
+}
+
+@media print {
+  /* The pop-up locks the page's scrolling (overflow: hidden), which would cut the print off after one page */
+  body.printing-receipt {
+    overflow: visible !important;
+    padding-right: 0 !important;
+    background: #fff !important;
+  }
+  body.printing-receipt > :not(.print-receipt) {
+    display: none !important;
+  }
+  body.printing-receipt .print-receipt {
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  /* Keep a table row or a payment from being split over two pages */
+  .print-receipt tr,
+  .print-receipt .receipt-keep {
+    break-inside: avoid;
+  }
+}
+
+@page {
+  margin: 14mm;
+}

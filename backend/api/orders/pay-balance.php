@@ -8,6 +8,7 @@
 require_once __DIR__ . '/../../helpers/customer.php';
 require_once __DIR__ . '/../../helpers/payments.php';
 require_once __DIR__ . '/../../helpers/upload.php';
+require_once __DIR__ . '/../../helpers/order-received-emails.php';
 
 $user_id = require_customer();
 
@@ -87,4 +88,10 @@ try {
 
 log_action($pdo, $_SESSION['username'] ?? 'customer', 'Pay Balance Online', "Order ID: {$order_id}; " . peso_text($amounts['balance']) . " paid by {$service}, ref. {$reference}; waiting to be checked");
 
+// "We Received Your Payment" to the customer and "Payment to Check" to the shop (only logged if it fails)
+try {
+    send_balance_paid_emails($pdo, $order_id, $_SESSION['username'] ?? 'customer');
+} catch (Throwable $e) {
+    error_log('pay-balance.php email error: ' . $e->getMessage());
+}
 json_response(['success' => true, 'amount' => $amounts['balance']]);
