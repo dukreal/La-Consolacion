@@ -1,4 +1,4 @@
-import { Check, Copy, Gem, Mail, Package, Phone, Store, User } from 'lucide-react'
+import { Check, Copy, Gem, Mail, Package, Phone, Printer, Store, User } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useDialog } from '../../hooks/useDialog'
 import { getOrderDetails, updateOrderStatus } from '../../services/adminService'
@@ -6,6 +6,8 @@ import { addressLines } from '../../utils/address'
 import { readFee, readTracking } from '../../utils/courier'
 import { ADMIN_STATUS_OPTIONS, orderStatus } from '../../utils/orderStatus'
 import { cancelButton, confirmButton } from '../../utils/dialogButtons'
+import { receiptFromAdminOrder } from '../../utils/receipt'
+import PrintReceipt from '../orders/PrintReceipt'
 import BalanceModal from './BalanceModal'
 import IconModal, { OkButton } from './IconModal'
 import ShippingPanel from './ShippingPanel'
@@ -108,6 +110,10 @@ export default function OrderDetailsModal({ orderId, onClose, onStatusChange }) 
   const locked = order && order.paid && order.dateCompleted && isFinal(current)
   const isDelivery = Boolean(order?.delivery)
   const showShipping = isDelivery && order.paid && current !== 'cancelled'
+  // The same Order Receipt the customer can print; not for unpaid or cancelled orders
+  const canPrint = Boolean(order?.paid && data?.payment && current !== 'cancelled')
+  const [printing, setPrinting] = useState(false) // the receipt is on the page while the print window is open
+  const stopPrinting = useCallback(() => setPrinting(false), [])
   // The fee has to be typed when the order becomes Ready, or ships, without one yet
   const needsFee = isDelivery && data?.shippingFee === null && (selected === 'waiting_for_buyer' || selected === 'completed')
 
@@ -478,11 +484,25 @@ export default function OrderDetailsModal({ orderId, onClose, onStatusChange }) 
           </div>
         </div>
 
-        <div className="px-5 py-3 sm:px-6 border-t border-gray-100 flex justify-end">
+        {/* Phones: Print receipt full width above Close */}
+        <div className="px-5 py-3 sm:px-6 border-t border-gray-100 flex flex-col sm:flex-row sm:justify-end gap-2.5">
+          {canPrint && (
+            <button
+              type="button"
+              id="modalPrintReceiptBtn"
+              onClick={() => setPrinting(true)}
+              disabled={printing}
+              className={`${outlineButton} ${buttonBase} w-full sm:w-auto inline-flex items-center justify-center gap-2`}
+            >
+              <Printer className="w-[18px] h-[18px]" aria-hidden="true" />
+              Print receipt
+            </button>
+          )}
           <button type="button" id="modalCloseBtn" onClick={onClose} className={`${outlineButton} ${buttonBase} w-full sm:w-auto`}>
             Close
           </button>
         </div>
+        {printing && data && <PrintReceipt data={receiptFromAdminOrder(data)} onDone={stopPrinting} />}
       </div>
 
       {askBalance && data && (

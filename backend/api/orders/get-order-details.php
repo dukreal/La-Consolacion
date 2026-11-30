@@ -3,6 +3,7 @@
 // GET ?order_id=N → the order, its customer and its products, and how much is paid and still owed.
 // Delivery orders also have their shipping fee, courier and tracking number, and a balance the customer paid online
 // that waits to be checked (balanceSubmitted, with its screenshot).
+// customer.fullName, products[].type and payment are for the printed Order Receipt.
 require_once __DIR__ . '/../../helpers/admin.php';
 require_once __DIR__ . '/../../helpers/payments.php';
 require_once __DIR__ . '/../../helpers/delivery.php';
@@ -18,7 +19,8 @@ try {
     $stmt = $pdo->prepare(
         'SELECT o.id, o.status, o.payment_id, o.date_ordered, o.date_completed, o.fulfillment, ' . implode(', ', address_columns('o.delivery_')) . ',
                 o.courier, o.tracking_number,
-                u.username, u.email, u.profile_image, pay.reference_number, pay.service, pay.mobile
+                u.username, u.email, u.profile_image, u.first_name, u.last_name,
+                pay.reference_number, pay.service, pay.mobile, pay.uploaded_at
          FROM orders o
          JOIN users u ON o.user_id = u.id
          LEFT JOIN payments pay ON o.payment_id = pay.id
@@ -80,6 +82,8 @@ json_response([
     ],
     'customer' => [
         'name'         => $order['username'],
+        // First and last name, for the printed receipt
+        'fullName'     => trim(($order['first_name'] ?? '') . ' ' . ($order['last_name'] ?? '')) ?: $order['username'],
         'email'        => $order['email'] ?? 'N/A',
         'mobile'       => $order['mobile'] ?? 'N/A', // the number used for the payment
         'customPhone'  => $custom_phone,             // custom orders: the number from the custom order form, or null
@@ -95,6 +99,7 @@ json_response([
         'image'       => $item['image'],
         'folder'      => $item['type'] === 'custom' ? 'custom' : 'products',
         'quantity'    => (int) $item['quantity'],
+        'type'        => $item['type'],
         'price'       => (float) $item['price_at_purchase'],
         'total'       => $item['price_at_purchase'] * $item['quantity'],
     ], $items),
@@ -103,6 +108,12 @@ json_response([
     'total'       => $amounts['total'],       // items + shipping fee
     // paid: downpayment (+ balance once recorded or checked); balance: what is left
     'downpayment' => $amounts['downpayment'],
+    // The first payment (downpayment, or the whole amount), for the printed receipt; null while unpaid
+    'payment'     => $order['payment_id'] !== null ? [
+        'service'         => payment_service_name($order['service']),
+        'referenceNumber' => $order['reference_number'],
+        'paidAt'          => $order['uploaded_at'],
+    ] : null,
     'paid'        => $amounts['paid'],
     'balance'     => $amounts['balance'],
     // The balance payment that counts, or null
