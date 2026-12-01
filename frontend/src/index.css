@@ -20,3 +20,56 @@ body * {
   scrollbar-width: thin;
   scrollbar-color: rgba(34, 48, 106, 0.45) transparent;
 }
+
+/* Home and Shop with a mouse or touchpad: the header stays put and only the area under it (<main>)
+   scrolls, so the page scrollbar starts under the header instead of running up beside it. It is a
+   normal scrollbar (same width, lane and navy thumb as the page one above), so it also looks right
+   when the page is pinch-zoomed. Phones and tablets without a mouse keep the normal page scrolling
+   (their scrollbars float over the page, and the address bar can still hide). */
+@media (hover: hover) and (pointer: fine) {
+  html:has(.site-frame),
+  html:has(.site-frame) body {
+    height: 100%;
+    overflow: hidden;
+  }
+  .site-bg.site-frame {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+  }
+  .site-frame > header {
+    flex: none;
+  }
+  .site-frame > .site-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    /* Keeps the scrollbar's room while a pop-up freezes this area, so nothing moves sideways */
+    scrollbar-gutter: stable;
+    scrollbar-width: auto;
+    scrollbar-color: rgba(34, 48, 106, 0.6) #f1f1f1;
+    /* The page background, drawn here because the frame's own is hidden behind this area (site.css):
+       the soft glows stay still (scroll), the gradient moves with the content over the whole page
+       (local), and both stay under the content, like before */
+    background-image: var(--site-glows), var(--site-page-bg);
+    background-attachment: scroll, scroll, scroll, scroll, local;
+  }
+}
+
+/* Printing Home or Shop: the whole page, not only the part on screen */
+@media print {
+  html:has(.site-frame),
+  html:has(.site-frame) body {
+    height: auto;
+    overflow: visible;
+  }
+  .site-bg.site-frame {
+    display: block;
+    height: auto;
+  }
+  .site-frame > .site-scroll {
+    overflow: visible;
+  }
+}
