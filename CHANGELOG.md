@@ -5,6 +5,12 @@ Versions follow `major.minor.patch`: a new feature raises the middle number, fix
 When a version needs a database change, its **Database** line names the file to run
 (see "Updating an existing database" in the README).
 
+## v1.11.2 (2026-12-02)
+
+### Fixed
+- Home and Shop: the page scrollbar starts under the header instead of running up beside it
+  (with a mouse or touchpad the area under the header scrolls; phones are unchanged)
+
 ## v1.11.1 (2026-12-02)
 
 ### Fixed
