@@ -111,7 +111,8 @@ The server checks the role on every request, so a demoted admin loses access rig
 backend/
   api/        JSON endpoints, grouped by area (admin, auth, cart, orders, products, users)
   config/     db.php (database) and app.php (addresses, admin email)
-  helpers/    shared PHP: json responses, admin check, mailer, uploads, form checks, store payments
+  helpers/    shared PHP: json responses, admin check, mailer and order emails, uploads, form checks,
+              store payments, stock, login limit
   uploads/    pictures: products/, custom/, payments/, profile/
 database/
   lcj.sql     database structure + first SuperAdmin (always the latest structure)
@@ -122,10 +123,13 @@ frontend/
     pages/       public/, customer/, admin/
     components/  pieces used by the pages (admin/, shop/, cart/, payment/, ...)
     context/     logged-in user and cart (AuthContext, CartContext)
+    hooks/       shared React logic (scroll lock, dialogs, checkout, delivery, ...)
     services/    functions that call the API
-    styles/      page CSS
+    styles/      page CSS (and the printed receipt)
+    utils/       small shared helpers (money, dates, order status, stock limit, receipt, ...)
 mailer/
   server.js   sends emails through Gmail
+CHANGELOG.md  what each version added or fixed
 ```
 
 Pictures uploaded through the site are saved in `backend/uploads/` and are not tracked by git
